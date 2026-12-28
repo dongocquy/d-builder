@@ -1,0 +1,42 @@
+{
+  "tables": [
+    {
+      "name": "expenses",
+      "meaning": "one payment",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "pk": true,
+          "meaning": "Primary key"
+        },
+        {
+          "name": "amount",
+          "type": "bigint",
+          "meaning": "Amount in cents, greater than 0"
+        },
+        {
+          "name": "spent_on",
+          "type": "date",
+          "meaning": "Day of payment"
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "meaning": "Free text"
+        }
+      ],
+      "indexes": [
+        {
+          "columns": [
+            "spent_on"
+          ],
+          "unique": false,
+          "why": "monthly totals"
+        }
+      ]
+    }
+  ],
+  "relations": []
+}

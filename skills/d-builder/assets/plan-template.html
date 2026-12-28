@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1c1c1a;--mut:#6b6b65;--line:#e2e2dc;--card:#fff;--acc:#1f5fbf;--ok:#1d7a46;--bad:#b3362b}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ececE6;--mut:#9a9a92;--line:#30302c;--card:#1c1c1a;--acc:#7fadf5;--ok:#5cc489;--bad:#f08277}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;height:56px;display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{width:208px;flex:none;font-weight:800;font-size:18px;display:flex;align-items:center;gap:8px}
+.logo i{font-style:normal;background:var(--acc);color:var(--bg);border-radius:7px;width:28px;height:28px;display:grid;place-items:center;font-size:15px}
+.where{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layout{display:flex;align-items:flex-start}
+nav{position:sticky;top:56px;width:224px;flex:none;height:calc(100vh - 56px);overflow-y:auto;border-right:1px solid var(--line);padding:16px 12px}
+nav a{display:block;padding:8px 12px;border-radius:8px;color:var(--fg)}
+nav a[aria-current=true]{background:var(--acc);color:var(--bg)}
+main{flex:1;min-width:0;max-width:900px;margin:0 auto;padding:16px 24px 50vh}
+a{color:var(--acc);text-decoration:none}
+@media(max-width:720px){.logo{width:auto}.where,#msg{display:none}.where+#msg+button{margin-left:auto}
+.layout{display:block}nav{width:auto;height:auto;display:flex;gap:4px;white-space:nowrap;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;background:var(--bg);z-index:1}
+main{padding:12px 12px 40vh}h2{scroll-margin-top:110px!important}}
+h1{margin:8px 0}h2{margin:40px 0 12px;scroll-margin-top:64px}
+.mut{color:var(--mut)}
+.card,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+input:not([type]){display:block;width:100%;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0}
+label{display:block;padding:6px 0;cursor:pointer}
+textarea{width:100%;font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px}
+button{font:inherit;padding:10px 18px;border-radius:8px;border:0;background:var(--acc);color:var(--bg);cursor:pointer}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tabs button{background:var(--card);color:var(--fg);border:1px solid var(--line);padding:6px 12px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+iframe{display:block;margin:12px auto;background:#fff;border:1px solid var(--line);width:100%;height:640px;border-radius:10px}
+iframe.phone{width:min(390px,100%);height:780px;border:10px solid #222;border-radius:40px}
+.done{color:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+.layer{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-align:center}
+.arrow{text-align:center;color:var(--mut)}
+.step{font:inherit;background:none;color:var(--acc);padding:0;text-align:left}.blocked{color:var(--bad)}
+progress{width:100%}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><i>D</i>D-Builder</div>
+<div class="where" id="where"></div>
+<span id="msg" class="mut" role="status"></span>
+<button id="copy">Copy decisions</button>
+</header>
+<div class="layout">
+<nav id="nav"></nav>
+<main id="app"></main>
+</div>
+<script id="plan" type="application/json">__PLAN_JSON__</script>
+<script>
+const P = JSON.parse(document.getElementById('plan').textContent);
+const app = document.getElementById('app');
+const tr = x => P.labels?.[x] ?? x;
+document.documentElement.lang = P.lang || 'en';
+document.getElementById('copy').textContent = tr('Copy decisions');
+const KEY = 'd-builder:' + P.title;
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+function el(tag, text, parent, attrs) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (attrs) Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function list(items, parent) {
+  const u = el('ul', null, parent);
+  (items || []).forEach(i => el('li', i, u));
+}
+function card(parent) { return el('div', null, parent || app, {class: 'card'}); }
+function table(head, rows, parent) {
+  const t = el('table', null, parent);
+  const h = el('tr', null, t);
+  head.forEach(x => el('th', x, h));
+  rows.forEach(r => { const tr = el('tr', null, t); r.forEach(x => el('td', x, tr)); });
+}
+let count = 0;
+function section(id, title) {
+  title = `${++count}. ${title}`;
+  el('a', title, document.getElementById('nav'), {href: '#' + id});
+  el('h2', title, app, {id});
+}
+
+const choice = {};
+P.decisions.forEach(d => {
+  const i = d.options.findIndex(o => o.label === saved.decisions?.[d.id]);
+  choice[d.id] = i >= 0 ? i : d.chosen || 0;
+});
+const matches = rule => {
+  if (!rule) return true;
+  const [id, options] = rule.split(':');
+  return options.split(',').map(Number).includes(choice[id]);
+};
+let onChoice = () => {}, onSummary = () => {}, onStack = () => {};
+const stack = (P.stack || []).map(s => {
+  const x = {...s, on: s.enabled !== false, pick: s.chosen || 0, other: s.other || ''};
+  const k = saved.stack?.[s.id];
+  if (k) {
+    const i = k.label === 'Other' ? s.options.length : s.options.findIndex(o => o.label === k.label);
+    if (!k.on && !s.required) x.on = false;
+    else if (k.on && i >= 0) Object.assign(x, {on: true, pick: i, other: k.other});
+  }
+  return x;
+});
+function decisions(sectionId) {
+  P.decisions.filter(d => d.section === sectionId).forEach(d => {
+    const box = card();
+    el('b', `${d.id} · ${d.topic}`, box);
+    el('div', d.question, box);
+    d.options.forEach((o, i) => {
+      const l = el('label', null, box);
+      const r = el('input', null, l, {type: 'radio', name: d.id});
+      r.checked = i === choice[d.id];
+      r.onchange = () => { choice[d.id] = i; onChoice(); onSummary(); };
+      el('b', ' ' + o.label + (i === 0 ? ' (' + tr('recommended') + ')' : ''), l);
+      el('div', o.why, l, {class: 'mut'});
+    });
+  });
+}
+
+document.title = P.title + ' · D-Builder';
+document.getElementById('where').textContent = `${P.title} · ${tr('version')} ${P.version} · ${P.approved ? tr('approved') : tr('waiting for approval')}`;
+el('h1', P.title, app);
+el('p', P.summary, app);
+
+const tasks = P.modules.flatMap(m => m.features.flatMap(f => f.tasks));
+const byId = Object.fromEntries(tasks.map(t => [t.id, t]));
+if (P.approved) {
+  const done = tasks.filter(t => t.status === 'done').length;
+  el('progress', null, app, {max: tasks.length, value: done});
+  el('div', `${done}/${tasks.length} ${tr('tasks done')}`, app, {class: 'mut'});
+}
+
+if (P.analysis) {
+  const root = el('details', null, app);
+  el('summary', `${tr('From request to plan')} (${P.analysis.ideas.length} ${tr('ideas')})`, root);
+  el('p', tr('Request') + ': "' + P.request + '"', root);
+  const A = P.analysis;
+  el('h3', tr('Pain'), root);
+  table([tr('Who'), tr('Where'), tr('What happens'), tr('Cost'), tr('Source')], [[A.pain.who, A.pain.where, A.pain.happens, A.pain.cost, A.pain.source]], root);
+  if ((A.pain.ask || []).length) { el('b', tr('Ask or observe next'), root); list(A.pain.ask, root); }
+  if ((A.analogies || []).length) {
+    el('h3', tr('Similar problems'), root);
+    table([tr('Like'), tr('Borrow'), tr('Differs')], A.analogies.map(x => [x.like, x.borrow, x.differs]), root);
+  }
+  if ((A.gap || []).length) {
+    el('h3', tr('Existing ways and gaps'), root);
+    table([tr('Handled today by'), tr('Falls short')], A.gap.map(x => [x.existing, x.misses]), root);
+  }
+  el('h3', tr('Chain of reasoning'), root);
+  const ol = el('ol', null, root);
+  A.chain.forEach(x => el('li', `${x.need} → ${x.so}`, ol));
+  if (A.non_software.length) {
+    el('h3', tr('Beyond software'), root);
+    table([tr('Needed'), tr('Why'), tr('Demo without it')], A.non_software.map(x => [x.item, x.why, x.demo]), root);
+  }
+  el('h3', tr('Ideas one by one'), root);
+  const origin = {stated: tr('you said'), implied: tr('inferred'), context: tr('from conversation or project')};
+  P.analysis.ideas.forEach(i => {
+    const d = el('details', null, root);
+    el('summary', `${i.idea} · ${origin[i.origin]}`, d);
+    if (i.quote) el('p', `${tr('Quote')}: "${i.quote}"`, d, {class: 'mut'});
+    el('b', tr('Questions'), d); list(i.questions, d);
+    el('p', tr('Reasoning') + ': ' + i.reasoning, d);
+    if ((i.options || []).length) table([tr('Option'), tr('Gain'), tr('Cost')], i.options.map(o => [o.option, o.gain, o.cost]), d);
+    el('p', tr('Conclusion') + ': ' + i.conclusion, d);
+    el('p', tr('Feeds sections') + ': ' + i.sections.join(', '), d, {class: 'mut'});
+  });
+  if ((P.analysis.conflicts || []).length) {
+    el('b', tr('Conflicts and resolutions'), root);
+    table([tr('Between'), tr('Resolution')], P.analysis.conflicts.map(c => [c.between, c.resolution]), root);
+  }
+}
+
+section('problem', tr('Problem and users'));
+let c = card();
+el('p', tr('Pain') + ': ' + P.problem.pain, c);
+el('p', tr('Goal') + ': ' + P.problem.goal, c);
+el('b', tr('Success means'), c); list(P.problem.success, c);
+P.users.forEach(u => {
+  const d = card();
+  el('b', u.role, d); el('span', u.device ? ' · ' + u.device : '', d, {class: 'mut'}); list(u.jobs, d);
+});
+
+section('scope', tr('Scope and priority'));
+c = card();
+table([tr('Priority'), tr('What')], P.scope.in.map(x => [x.priority, x.item]), c);
+el('b', tr('Not building'), c); list(P.scope.out, c);
+if (stack.length) {
+  el('h3', tr('Which parts, with what'), app);
+  const box = el('div', null, app);
+  onStack = () => {
+    box.textContent = '';
+    stack.forEach(s => {
+      const d = card(box);
+      el('b', s.name + (s.required ? ' (' + tr('required') + ')' : ''), d);
+      el('div', s.why, d, {class: 'mut'});
+      const recommended = s.enabled === false ? -1 : 0;
+      const choices = [
+        ...(s.required ? [] : [{i: -1, label: tr('Skip'), why: ''}]),
+        ...s.options.map((o, i) => ({i, ...o})),
+        {i: s.options.length, label: tr('Other'), why: tr('Type the technology you want')}];
+      choices.forEach(o => {
+        const l = el('label', null, d);
+        const r = el('input', null, l, {type: 'radio', name: 'stack-' + s.id});
+        r.checked = o.i === (s.on ? s.pick : -1);
+        r.onchange = () => { s.on = o.i >= 0; if (s.on) s.pick = o.i; onStack(); onSummary(); };
+        el('b', ' ' + o.label + (o.i === recommended ? ' (' + tr('recommended') + ')' : ''), l);
+        if (o.why) el('div', o.why, l, {class: 'mut'});
+      });
+      if (s.on && s.pick === s.options.length) {
+        const input = el('input', null, d, {'aria-label': tr('Other technology for') + ' ' + s.name, placeholder: tr('e.g. Laravel, MySQL...')});
+        input.value = s.other;
+        input.oninput = () => { s.other = input.value.trim(); onSummary(); };
+      }
+    });
+  };
+  onStack();
+}
+if (P.reference) {
+  el('h3', tr('Compared with') + ' ' + P.reference.product, app);
+  el('p', P.reference.difference, app);
+  const names = {keep: tr('Keep'), change: tr('Change'), drop: tr('Drop'), add: tr('Add')};
+  const d = el('div', null, card(), {style: 'overflow-x:auto'});
+  table([tr('Feature'), tr('Verdict'), tr('Becomes'), tr('Why'), tr('When')], P.reference.items.map(x => [x.feature, names[x.verdict], x.becomes, x.why, x.phase]), d);
+  if ((P.reference.domain || []).length) {
+    el('h3', tr('Specific to this setting'), app);
+    table([tr('Topic'), tr('Proposal')], P.reference.domain.map(x => [x.topic, x.answer]), card());
+  }
+}
+decisions('scope');
+
+section('flows', tr('User flows'));
+let showScreen = () => {};
+(P.flows || []).forEach(f => {
+  const d = card();
+  el('b', f.name, d);
+  const o = el('ol', null, d);
+  f.steps.forEach(s => {
+    const li = el('li', null, o);
+    if (s.screen) el('button', s.text + ' →', li, {class: 'step'}).onclick = () => showScreen(s.screen);
+    else li.textContent = s.text;
+  });
+});
+
+let brandName = '', brandSlogan = '', brandColor = '', styleName = '';
+const screenNotes = {...saved.screenNotes};
+const esc = s => s.replace(/[&<>"]/g, x => `&#${x.charCodeAt(0)};`);
+const onColor = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? '#111111' : '#ffffff';
+};
+section('ui', tr('Interface'));
+if (P.no_ui || !P.ui) {
+  el('p', tr('This product has no interface.'), app, {class: 'mut'});
+} else {
+  el('p', tr('Click inside the frame as if using the app. Screens follow your choices.'), app, {class: 'mut'});
+  const brand = P.ui.brand || {}, chosen = P.ui.chosen || {};
+  const names = brand.names || [{name: P.title, slogan: ''}];
+  brandName = chosen.name || names[0].name;
+  brandSlogan = chosen.slogan ?? names[0].slogan ?? '';
+  brandColor = chosen.color || '';
+  if (saved.brand) ({name: brandName, slogan: brandSlogan, color: brandColor} = saved.brand);
+  let style = P.ui.styles.find(s => s.name === (saved.style || chosen.style)) || P.ui.styles[0], screen = P.ui.screens[0];
+  el('h3', tr('Shell layout'), app);
+  table([tr('Device'), tr('Top'), tr('Bottom'), tr('Left'), tr('Right'), tr('Overlay')], (P.ui.layout || []).map(z => [z.device, z.top, z.bottom, z.left, z.right, z.overlay]), el('div', null, card(), {style: 'overflow-x:auto'}));
+  el('h3', tr('Pages'), app);
+  table([tr('Page'), tr('Build?'), tr('Why')], (P.ui.inventory || []).map(x => [x.page, x.include ? tr('Yes') : tr('No'), x.why]), card());
+  el('h3', tr('Motion'), app);
+  table([tr('Where'), tr('Motion'), tr('Purpose')], (P.ui.motion || []).map(x => [x.where, x.effect, x.why]), card());
+  el('h3', tr('Preview'), app);
+  el('b', tr('Name and slogan'), app);
+  const nameTabs = el('div', null, app, {class: 'tabs'});
+  const nameInput = el('input', null, app, {'aria-label': tr('App name'), placeholder: tr('App name')});
+  const sloganInput = el('input', null, app, {'aria-label': 'Slogan', placeholder: tr('Slogan (optional)')});
+  nameInput.value = brandName; sloganInput.value = brandSlogan;
+  nameInput.oninput = () => { brandName = nameInput.value.trim(); render(); };
+  sloganInput.oninput = () => { brandSlogan = sloganInput.value.trim(); render(); };
+  names.forEach((n, i) => {
+    el('button', n.name + (i ? '' : ' (' + tr('recommended') + ')'), nameTabs).onclick = () => {
+      nameInput.value = brandName = n.name; sloganInput.value = brandSlogan = n.slogan || ''; render();
+    };
+  });
+  el('b', tr('Accent colour'), app);
+  const colorTabs = el('div', null, app, {class: 'tabs'});
+  el('button', tr('From style'), colorTabs).onclick = () => { brandColor = ''; render(); };
+  (brand.colors || []).forEach(x => {
+    const b = el('button', x.name, colorTabs);
+    b.style.borderLeft = '14px solid ' + x.value;
+    b.onclick = () => { brandColor = x.value; render(); };
+  });
+  const custom = el('input', null, colorTabs, {type: 'color', 'aria-label': tr('Custom colour')});
+  custom.oninput = () => { brandColor = custom.value; render(); };
+  el('b', tr('Frame'), app);
+  const deviceTabs = el('div', null, app, {class: 'tabs'});
+  [['phone', tr('Phone')], ['desktop', tr('Desktop')]].forEach(([id, name]) => {
+    el('button', name, deviceTabs, {'aria-pressed': id === (P.ui.device || 'desktop')}).onclick = e => {
+      frame.className = id === 'phone' ? 'phone' : '';
+      [...deviceTabs.children].forEach(b => b.setAttribute('aria-pressed', b === e.target));
+    };
+  });
+  el('b', tr('Style and screens'), app);
+  const styleTabs = el('div', null, app, {class: 'tabs'});
+  const why = el('div', null, app, {class: 'mut'});
+  const screenTabs = el('div', null, app, {class: 'tabs'});
+  const about = el('div', null, app);
+  const frame = el('iframe', null, app, {title: tr('Preview'), sandbox: 'allow-same-origin', class: P.ui.device === 'phone' ? 'phone' : ''});
+  const zoneBox = el('div', null, app);
+  const screenNote = el('textarea', null, app, {rows: 2, placeholder: tr('Note about this screen...')});
+  screenNote.oninput = () => { screenNotes[screen.id] = screenNote.value.trim(); onSummary(); };
+  const render = () => {
+    if (!matches(screen.if)) screen = P.ui.screens.find(s => matches(s.if));
+    styleName = style.name;
+    why.textContent = style.why;
+    about.textContent = screen.note || '';
+    zoneBox.textContent = '';
+    const zoneNames = {top: tr('Top'), body: tr('Body'), bottom: tr('Bottom'), left: tr('Left'), right: tr('Right'), actions: tr('Actions'), states: tr('States')};
+    table([tr('Region'), tr('Contents')], Object.entries(zoneNames).filter(([k]) => screen.zones?.[k]).map(([k, n]) => [n, screen.zones[k]]), zoneBox);
+    screenNote.value = screenNotes[screen.id] || '';
+    [...styleTabs.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === style.id));
+    [...screenTabs.children].forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.id === screen.id);
+      b.hidden = !matches(P.ui.screens.find(s => s.id === b.dataset.id).if);
+    });
+    const color = brandColor ? `:root{--acc:${brandColor};--on:${onColor(brandColor)}}` : '';
+    const html = screen.html.replaceAll('{{name}}', esc(brandName)).replaceAll('{{slogan}}', esc(brandSlogan));
+    frame.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${P.ui.base_css || ''}\n${style.css}${color}</style>${html}`;
+    onSummary();
+  };
+  frame.onload = () => {
+    const doc = frame.contentDocument;
+    doc.querySelectorAll('[data-if]').forEach(e => { if (!matches(e.dataset.if)) e.remove(); });
+    doc.addEventListener('click', e => {
+      e.preventDefault();
+      const pick = e.target.closest('.chip, .seg > *');
+      if (pick) [...pick.parentElement.children].forEach(x => x.classList.toggle('on', x === pick));
+      const toast = e.target.closest('[data-toast]');
+      if (toast) {
+        doc.querySelector('.popup')?.remove();
+        const t = doc.createElement('div');
+        t.className = 'popup'; t.textContent = toast.dataset.toast;
+        t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;padding:12px;border-radius:10px;text-align:center;background:var(--fg,#222);color:var(--bg,#fff)';
+        doc.body.appendChild(t);
+      }
+      const go = e.target.closest('[data-go]');
+      if (go) showScreen(go.dataset.go, true);
+    });
+  };
+  P.ui.styles.forEach((s, i) => { el('button', s.name + (i ? '' : ' (' + tr('recommended') + ')'), styleTabs, {'data-id': s.id}).onclick = () => { style = s; render(); }; });
+  P.ui.screens.forEach(s => { el('button', s.name, screenTabs, {'data-id': s.id}).onclick = () => { screen = s; render(); }; });
+  showScreen = (id, stay) => {
+    const next = P.ui.screens.find(s => s.id === id);
+    if (!next || !matches(next.if)) return;
+    screen = next; render();
+    if (!stay) frame.scrollIntoView({block: 'center'});
+  };
+  onChoice = render;
+  render();
+}
+
+section('arch', tr('Architecture and data'));
+const A = P.architecture;
+A.layers.forEach((l, i) => {
+  if (i) el('div', '↓', app, {class: 'arrow'});
+  const d = el('div', null, app, {class: 'layer'});
+  el('b', l.name, d); el('div', l.items.join(' · '), d, {class: 'mut'});
+});
+function erdView(erd) {
+  el('h3', tr('Data model'), app);
+  const rel = erd.relations || [];
+  const depth = (name, seen = []) => Math.max(0, ...rel.filter(r => r.from.startsWith(name + '.'))
+    .map(r => r.to.split('.')[0]).filter(p => p !== name && !seen.includes(p))
+    .map(p => 1 + depth(p, [...seen, name])));
+  const pos = {}, bottom = [];
+  erd.tables.forEach(t => {
+    const d = depth(t.name), y = bottom[d] || 0;
+    pos[t.name] = {x: d * 290 + 2, y: y + 2, t};
+    bottom[d] = y + 30 + t.columns.length * 20 + 24;
+  });
+  const W = bottom.length * 290 - 56, H = Math.max(...bottom.filter(Boolean)) - 16;
+  const wrap = el('div', null, card(), {style: 'overflow-x:auto'});
+  const svg = (tag, attrs, parent, text) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    if (text != null) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+  const root = svg('svg', {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': tr('Entity relationship diagram'), fill: 'currentColor', 'font-size': 12}, wrap);
+  const row = ref => {
+    const [n, c] = ref.split('.'), p = pos[n];
+    return {x: p.x, y: p.y + 30 + p.t.columns.findIndex(x => x.name === c) * 20 + 10};
+  };
+  rel.forEach(r => {
+    const a = row(r.from), b = row(r.to), bx = b.x + 230;
+    svg('path', {d: `M${a.x} ${a.y} C${a.x - 40} ${a.y} ${bx + 40} ${b.y} ${bx} ${b.y}`, fill: 'none', stroke: 'var(--acc)', 'stroke-width': 2}, root);
+    svg('text', {x: a.x - 8, y: a.y - 5, 'text-anchor': 'end', fill: 'var(--acc)'}, root, 'n');
+    svg('text', {x: bx + 8, y: b.y - 5, fill: 'var(--acc)'}, root, '1');
+  });
+  Object.values(pos).forEach(({x, y, t}) => {
+    svg('rect', {x, y, width: 230, height: 30 + t.columns.length * 20, rx: 8, fill: 'none', stroke: 'var(--mut)'}, root);
+    svg('text', {x: x + 10, y: y + 20, 'font-weight': 700, 'font-size': 14}, root, t.name);
+    t.columns.forEach((c, i) => {
+      const cy = y + 44 + i * 20, fk = rel.some(r => r.from === `${t.name}.${c.name}`);
+      svg('text', {x: x + 10, y: cy}, root, c.name + (c.pk ? ' (PK)' : '') + (fk ? ' (FK)' : ''));
+      svg('text', {x: x + 220, y: cy, 'text-anchor': 'end', fill: 'var(--mut)'}, root, c.type);
+    });
+  });
+  if (rel.length) {
+    const d = card();
+    el('b', tr('Relations'), d);
+    table([tr('From'), tr('To'), tr('Type'), tr('On delete'), tr('Meaning')], rel.map(r => [r.from, r.to, r.cardinality, r.onDelete, r.meaning]), d);
+  }
+  erd.tables.forEach(t => {
+    const d = el('details', null, app);
+    el('summary', `${t.name} · ${t.meaning}`, d);
+    table([tr('Column'), tr('Type'), tr('Constraints'), tr('Meaning')], t.columns.map(c => [c.name,
+      c.type + (c.values ? ` (${c.values.join(', ')})` : ''),
+      [c.pk && 'PK', c.unique && 'unique', c.nullable ? tr('nullable') : tr('required'), c.default != null && tr('default') + ' ' + c.default].filter(Boolean).join(', '),
+      c.meaning]), el('div', null, d, {style: 'overflow-x:auto'}));
+    (t.indexes || []).forEach(i => el('p', `Index${i.unique ? ' unique' : ''} (${i.columns.join(', ')}): ${i.why}`, d, {class: 'mut'}));
+  });
+}
+if (P.erd) erdView(P.erd);
+decisions('arch');
+
+section('nfr', tr('Security, performance, backup'));
+table([tr('Topic'), tr('Requirement'), tr('How to check')], P.nfr.map(n => [n.topic, n.requirement, n.check]), card());
+decisions('nfr');
+
+section('plan', tr('Build plan'));
+function taskView(t, parent) {
+  const td = el('details', null, parent);
+  el('summary', `${t.id} · ${t.title} [${t.status || 'todo'}]`, td, {class: t.status || 'todo'});
+  el('p', tr('Output') + ': ' + t.output, td);
+  el('p', tr('Check') + ': ' + t.check, td);
+  if ((t.depends || []).length) el('p', tr('After') + ': ' + t.depends.join(', '), td, {class: 'mut'});
+  if (t.evidence) el('p', tr('Evidence') + ': ' + t.evidence, td);
+}
+P.phases.forEach(p => {
+  const d = el('details', null, app);
+  el('summary', `${p.name} (${p.tasks.length} ${tr('tasks')})`, d);
+  el('p', p.result, d);
+  p.tasks.forEach(id => taskView(byId[id], d));
+});
+el('h3', tr('By feature'), app);
+P.modules.forEach(m => {
+  const md = el('details', null, app);
+  el('summary', `${m.id} · ${m.name}`, md);
+  el('p', m.goal, md);
+  m.features.forEach(f => {
+    const fd = el('details', null, md);
+    el('summary', `${f.id} · ${f.name}`, fd);
+    [[tr('Flow'), f.flow], [tr('Data'), f.data], [tr('Errors'), f.errors]].forEach(([n, v]) => {
+      if (v && v.length) { el('b', n, fd); list(v, fd); }
+    });
+    el('p', tr('Tasks') + ': ' + f.tasks.map(t => t.id).join(', '), fd, {class: 'mut'});
+  });
+});
+
+section('test', tr('Testing and acceptance'));
+c = card();
+el('b', tr('Automated checks'), c); list(P.testing.auto, c);
+el('b', tr('Done when'), c); list(P.testing.acceptance, c);
+
+section('release', tr('Release and operations'));
+table([tr('Topic'), tr('How')], P.release.map(r => [r.topic, r.how]), card());
+if ((P.costs || []).length) {
+  el('h3', tr('Running costs'), app);
+  const d = card();
+  table([tr('Item'), tr('Free tier'), tr('Paid')], P.costs.map(x => [x.item, x.free, x.paid]), d);
+  P.costs.filter(x => /^https?:/.test(x.source)).forEach(x => el('a', `${tr('Price')}: ${x.item}`, el('div', null, d), {href: x.source, target: '_blank', rel: 'noreferrer'}));
+}
+decisions('release');
+
+section('risks', tr('Risks and assumptions'));
+c = card();
+table([tr('Risk'), tr('Mitigation')], P.risks.map(r => [r.risk, r.mitigation]), c);
+el('b', tr('Assumptions'), c); list(P.assumptions, c);
+
+section('approve', tr('Sign-off'));
+if ((P.research || []).length) {
+  el('h3', tr('Checked against sources'), app);
+  const names = {fix: tr('Fixed'), suggest: tr('Your choice'), skip: tr('Skipped')};
+  P.research.forEach(r => {
+    const d = card();
+    el('b', `${names[r.kind]} · ${r.question}`, d);
+    el('p', r.finding, d);
+    el('p', r.change, d, {class: 'mut'});
+    r.sources.filter(u => /^https?:/.test(u)).forEach(u => el('a', new URL(u).hostname, el('div', null, d), {href: u, target: '_blank', rel: 'noreferrer'}));
+  });
+}
+el('h3', tr('Current choices'), app);
+const summary = card();
+if ((P.risky_actions || []).length) {
+  el('h3', tr('Needs explicit permission'), app);
+  P.risky_actions.forEach(a => {
+    const l = el('label', null, app, {class: 'card'});
+    const box = el('input', null, l, {type: 'checkbox', 'data-risk': a.id});
+    box.checked = !!a.allowed || (saved.version === P.version && !!saved.risks?.includes(a.id));
+    box.onchange = () => onSummary();
+    el('b', ` ${a.id} · ${a.action}`, l);
+    el('div', a.impact, l, {class: 'mut'});
+  });
+}
+el('h3', tr('Notes'), app);
+const note = el('textarea', null, app, {rows: 4, placeholder: tr('What to change or add...')});
+function lines() {
+  const out = ['D-BUILDER APPROVE', `plan: ${P.title}`, `version: ${P.version}`];
+  stack.forEach(x => out.push(`part ${x.id}: ${x.on ? (x.options[x.pick]?.label || 'other: ' + (x.other || '(not filled in)')) : 'skip'}`));
+  P.decisions.forEach(d => out.push(`${d.id}: ${d.options[choice[d.id]].label}`));
+  const allowed = [...document.querySelectorAll('[data-risk]:checked')].map(x => x.dataset.risk);
+  out.push('allow: ' + (allowed.join(', ') || 'none'));
+  if (styleName) out.push('name: ' + brandName, 'slogan: ' + (brandSlogan || 'none'), 'color: ' + (brandColor || 'from style'), 'style: ' + styleName);
+  Object.entries(screenNotes).forEach(([id, x]) => { if (x) out.push(`screen ${id}: ${x}`); });
+  if (note.value.trim()) out.push('note: ' + note.value.trim());
+  return out;
+}
+onSummary = () => {
+  if (!summary.isConnected) return;
+  summary.textContent = '';
+  list(lines().slice(3), summary);
+};
+note.value = saved.note || '';
+el('button', tr('Clear saved choices'), el('p', null, app), {class: 'step'}).onclick = () => {
+  onSummary = () => {};
+  try { localStorage.removeItem(KEY); } catch {}
+  location.reload();
+};
+function save() {
+  const state = {
+    version: P.version,
+    decisions: Object.fromEntries(P.decisions.map(d => [d.id, d.options[choice[d.id]].label])),
+    stack: Object.fromEntries(stack.map(s => [s.id, {on: s.on, label: s.options[s.pick]?.label || 'Other', other: s.other}])),
+    brand: styleName ? {name: brandName, slogan: brandSlogan, color: brandColor} : null,
+    style: styleName, screenNotes, note: note.value,
+    risks: [...document.querySelectorAll('[data-risk]:checked')].map(x => x.dataset.risk)
+  };
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+}
+const refresh = onSummary;
+onSummary = () => { refresh(); save(); };
+note.oninput = () => onSummary();
+onSummary();
+
+const links = [...document.querySelectorAll('#nav a')];
+const spy = () => {
+  let current = links[0];
+  links.forEach(a => { if (document.querySelector(a.hash).getBoundingClientRect().top < 140) current = a; });
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4) current = links[links.length - 1];
+  links.forEach(a => a.setAttribute('aria-current', a === current));
+};
+addEventListener('scroll', spy, {passive: true});
+spy();
+
+document.getElementById('copy').onclick = async () => {
+  const text = lines().join('\n');
+  const msg = document.getElementById('msg');
+  try {
+    await navigator.clipboard.writeText(text);
+    msg.textContent = tr('Copied. Paste it into the chat.');
+  } catch {
+    const t = el('textarea', text, app, {rows: lines().length + 1});
+    t.select(); msg.textContent = tr('Copy the box at the bottom by hand.'); t.scrollIntoView();
+  }
+};
+</script>
+</body>
+</html>

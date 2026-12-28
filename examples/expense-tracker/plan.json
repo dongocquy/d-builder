@@ -1,0 +1,478 @@
+{
+  "title": "Pocket Ledger",
+  "version": 1,
+  "approved": false,
+  "lang": "en",
+  "labels": {},
+  "summary": "A one-person expense tracker: record a spend in seconds and see where the month went.",
+  "request": "build me a personal expense tracker app",
+  "analysis": {
+    "pain": {
+      "who": "Someone managing their own money",
+      "where": "At the moment of paying and at month end",
+      "happens": "Money runs out with no idea where it went",
+      "cost": "Overspending; notebooks get abandoned",
+      "source": "assumed",
+      "ask": [
+        "Which spend last month do you regret most?"
+      ]
+    },
+    "analogies": [
+      {
+        "like": "A fuel gauge",
+        "borrow": "One glance shows what is left",
+        "differs": "Spending is not measured automatically"
+      }
+    ],
+    "chain": [
+      {
+        "need": "Know what is left to spend",
+        "so": "need a budget and a running total"
+      },
+      {
+        "need": "A correct total",
+        "so": "every spend must be recorded, quickly, on a phone"
+      }
+    ],
+    "gap": [
+      {
+        "existing": "Notebook or spreadsheet",
+        "misses": "Too slow at the moment of paying"
+      }
+    ],
+    "non_software": [],
+    "ideas": [
+      {
+        "idea": "Track expenses",
+        "origin": "stated",
+        "quote": "expense tracker",
+        "questions": [
+          "Only record, or also control?"
+        ],
+        "reasoning": "Recording alone is a notebook; control needs a budget.",
+        "options": [
+          {
+            "option": "Record only",
+            "gain": "Very small",
+            "cost": "No control"
+          },
+          {
+            "option": "Record and budget",
+            "gain": "Warns early",
+            "cost": "Some setup"
+          }
+        ],
+        "conclusion": "Record, total and budget",
+        "sections": [
+          1,
+          2
+        ]
+      },
+      {
+        "idea": "For one person",
+        "origin": "stated",
+        "quote": "personal",
+        "questions": [
+          "Accounts needed?"
+        ],
+        "reasoning": "One owner needs no roles.",
+        "conclusion": "Single password",
+        "sections": [
+          2,
+          6
+        ]
+      }
+    ],
+    "conflicts": [
+      {
+        "between": "Fast entry and rich analysis",
+        "resolution": "Only amount and category are required at entry"
+      }
+    ]
+  },
+  "problem": {
+    "pain": "Money disappears unnoticed",
+    "goal": "Record fast and see the month on one screen",
+    "success": [
+      "A spend is recorded in three actions"
+    ]
+  },
+  "users": [
+    {
+      "role": "Owner",
+      "device": "phone",
+      "jobs": [
+        "Record a spend",
+        "See what is left"
+      ]
+    }
+  ],
+  "scope": {
+    "in": [
+      {
+        "item": "Record spending",
+        "priority": "Must"
+      },
+      {
+        "item": "Monthly budget",
+        "priority": "Should"
+      }
+    ],
+    "out": [
+      "Bank sync",
+      "Several users"
+    ]
+  },
+  "stack": [
+    {
+      "id": "backend",
+      "name": "Backend",
+      "why": "Stores and totals data",
+      "required": true,
+      "options": [
+        {
+          "label": "Next.js (TypeScript)",
+          "why": "One project"
+        },
+        {
+          "label": "FastAPI (Python)",
+          "why": "If you prefer Python"
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "name": "Web app",
+      "why": "Works on phone and desktop",
+      "enabled": true,
+      "options": [
+        {
+          "label": "Next.js (TypeScript)",
+          "why": "Same project"
+        },
+        {
+          "label": "SvelteKit",
+          "why": "Less code"
+        }
+      ]
+    },
+    {
+      "id": "mobile",
+      "name": "Mobile app",
+      "why": "Not needed yet",
+      "enabled": false,
+      "options": [
+        {
+          "label": "Expo (TypeScript)",
+          "why": "One codebase"
+        },
+        {
+          "label": "Flutter (Dart)",
+          "why": "Consistent UI"
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop app",
+      "why": "The web app is enough",
+      "enabled": false,
+      "options": [
+        {
+          "label": "Tauri",
+          "why": "Small installer"
+        },
+        {
+          "label": "Electron",
+          "why": "Widely used"
+        }
+      ]
+    },
+    {
+      "id": "database",
+      "name": "Database",
+      "why": "Keeps the records",
+      "required": true,
+      "options": [
+        {
+          "label": "SQLite, Postgres via DB_DRIVER",
+          "why": "Nothing to install locally"
+        },
+        {
+          "label": "Postgres only",
+          "why": "One schema"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "name": "Record a spend",
+      "steps": [
+        {
+          "text": "Open the app",
+          "screen": "home"
+        },
+        {
+          "text": "Enter amount and category",
+          "screen": "add"
+        }
+      ]
+    }
+  ],
+  "ui": {
+    "device": "phone",
+    "layout": [
+      {
+        "device": "Phone",
+        "top": "Month",
+        "bottom": "Three tabs",
+        "left": "unused",
+        "right": "unused",
+        "overlay": "Toast"
+      }
+    ],
+    "inventory": [
+      {
+        "id": "profile",
+        "page": "Profile",
+        "include": false,
+        "why": "Nobody else sees the user"
+      },
+      {
+        "id": "settings",
+        "page": "Settings",
+        "include": true,
+        "why": "Export data"
+      }
+    ],
+    "motion": [
+      {
+        "where": "Save",
+        "effect": "Toast",
+        "why": "Confirms the record"
+      }
+    ],
+    "brand": {
+      "names": [
+        {
+          "name": "Pocket Ledger",
+          "slogan": "Know where it goes"
+        },
+        {
+          "name": "Tally",
+          "slogan": ""
+        }
+      ],
+      "colors": [
+        {
+          "name": "Teal",
+          "value": "#0b7a5f"
+        }
+      ]
+    },
+    "base_css": "body{font:16px system-ui;margin:16px;background:var(--bg);color:var(--fg)}button{min-height:44px;padding:8px 16px;background:var(--acc);color:var(--on);border:0;border-radius:8px}input{display:block;width:100%;padding:12px;margin:8px 0}nav{margin-top:24px}",
+    "styles": [
+      {
+        "id": "A",
+        "name": "Clean light",
+        "why": "Readable outdoors",
+        "css": ":root{--bg:#fff;--fg:#14201c;--acc:#0b7a5f;--on:#fff}"
+      },
+      {
+        "id": "B",
+        "name": "Focus dark",
+        "why": "Easy at night",
+        "css": ":root{--bg:#10141a;--fg:#e8ecf2;--acc:#8ab4ff;--on:#10141a}"
+      }
+    ],
+    "screens": [
+      {
+        "id": "home",
+        "name": "Home",
+        "note": "",
+        "zones": {
+          "top": "App name",
+          "body": "Totals"
+        },
+        "html": "<h1>{{name}}</h1><p>{{slogan}}</p><p>Spent this month: <b>$420</b></p><p data-if=\"D1:0\">Left in budget: <b>$180</b></p><nav><button data-go=\"home\">Home</button> <button data-go=\"add\">Add</button> <button data-go=\"settings\">Settings</button></nav>"
+      },
+      {
+        "id": "add",
+        "name": "Add",
+        "note": "",
+        "zones": {
+          "top": "Title",
+          "body": "Amount and save"
+        },
+        "html": "<h1>New spend</h1><input value=\"4.50\"><button data-go=\"home\">Save</button><nav><button data-go=\"home\">Home</button> <button data-go=\"add\">Add</button> <button data-go=\"settings\">Settings</button></nav>"
+      },
+      {
+        "id": "settings",
+        "name": "Settings",
+        "note": "",
+        "zones": {
+          "top": "Title",
+          "body": "Export"
+        },
+        "html": "<h1>Settings</h1><button data-toast=\"Exported ledger.csv\">Export CSV</button><nav><button data-go=\"home\">Home</button> <button data-go=\"add\">Add</button> <button data-go=\"settings\">Settings</button></nav>"
+      }
+    ]
+  },
+  "architecture": {
+    "layers": [
+      {
+        "name": "Browser",
+        "items": [
+          "Phone and desktop"
+        ]
+      },
+      {
+        "name": "Next.js",
+        "items": [
+          "Pages",
+          "Server actions"
+        ]
+      },
+      {
+        "name": "Data",
+        "items": [
+          "Repository",
+          "SQLite or Postgres"
+        ]
+      }
+    ]
+  },
+  "nfr": [
+    {
+      "topic": "Security",
+      "requirement": "Every page needs sign-in",
+      "check": "Requests without a session are rejected (T2)"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "D1",
+      "section": "scope",
+      "topic": "Budget",
+      "question": "Include a monthly budget?",
+      "options": [
+        {
+          "label": "Yes",
+          "why": "Warns before overspending"
+        },
+        {
+          "label": "Not yet",
+          "why": "Smaller first version"
+        }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "id": "M1",
+      "name": "Ledger",
+      "goal": "Record and review",
+      "features": [
+        {
+          "id": "F1",
+          "name": "Record spending",
+          "flow": [
+            "Enter",
+            "Save"
+          ],
+          "data": [
+            "expenses"
+          ],
+          "errors": [
+            "Amount missing"
+          ],
+          "tasks": [
+            {
+              "id": "T1",
+              "title": "Create the expenses table",
+              "output": "migration",
+              "check": "The migration runs and the columns match erd.json",
+              "depends": [],
+              "status": "todo",
+              "evidence": ""
+            },
+            {
+              "id": "T2",
+              "title": "Protect pages with a password",
+              "output": "sign-in",
+              "check": "A request without a session is rejected",
+              "depends": [
+                "T1"
+              ],
+              "status": "todo",
+              "evidence": ""
+            },
+            {
+              "id": "T3",
+              "title": "Entry form and monthly total",
+              "output": "home and add screens",
+              "check": "Saving 4.50 raises the total by 4.50; screenshot matches the preview",
+              "depends": [
+                "T2"
+              ],
+              "status": "todo",
+              "evidence": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "name": "Phase 1: record",
+      "result": "Spending can be recorded.",
+      "tasks": [
+        "T1",
+        "T2",
+        "T3"
+      ]
+    }
+  ],
+  "testing": {
+    "auto": [
+      "Unit tests for totals"
+    ],
+    "acceptance": [
+      "A spend is recorded in three actions"
+    ]
+  },
+  "release": [
+    {
+      "topic": "Local",
+      "how": "npm run dev"
+    }
+  ],
+  "costs": [
+    {
+      "item": "Local SQLite",
+      "free": "No service cost",
+      "paid": "None",
+      "source": "not applicable"
+    }
+  ],
+  "risks": [
+    {
+      "risk": "The habit fades",
+      "mitigation": "Keep entry to three actions"
+    }
+  ],
+  "assumptions": [
+    "One currency"
+  ],
+  "research": [],
+  "risky_actions": [
+    {
+      "id": "R1",
+      "action": "Deploy to production",
+      "impact": "The app becomes public"
+    }
+  ],
+  "log": []
+}
