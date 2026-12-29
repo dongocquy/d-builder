@@ -2,7 +2,11 @@
 
 An agent skill that turns a short request, or a described pain point, into software with a single approval in the middle.
 
-You say what you need. The agent breaks the request down, analyses it, and produces one HTML review page with every decision already proposed and a clickable preview of the interface. You adjust what you want, press **Copy decisions**, paste the result back, and the agent builds it.
+You say what you need. The agent breaks the request down, analyses it, and produces one HTML review page with every decision already proposed and a clickable preview of the interface. You adjust what you want and press **Confirm and send**; the agent receives your choices and builds it. (A local server on 127.0.0.1 carries them back. **Copy decisions** and paste still works.)
+
+## Interface quality
+
+Before any HTML the agent writes a design direction (the user's moment, one signature element from their world, palette, typeface), draws three directions that differ in layout, then screenshots and criticises them. The validator rejects recoloured copies and screens without icons. It cannot judge beauty; that is what your choice on the page is for.
 
 ## How it works
 
@@ -22,7 +26,7 @@ On it you can choose which parts to build (backend, web, mobile, desktop, databa
 Requires Python 3 and an agent that supports [Agent Skills](https://agentskills.io), such as Claude Code.
 
 ```sh
-git clone <this repository> d-builder
+git clone https://github.com/dongocquy/d-builder.git
 mkdir -p ~/.claude/skills
 cp -R d-builder/skills/d-builder ~/.claude/skills/
 ```
@@ -54,6 +58,7 @@ skills/d-builder/
   SKILL.md              the workflow the agent follows
   references/           plan and data model formats, UI guide, database pattern
   scripts/build.py      validates the plan and renders the page
+  scripts/review.py     serves the page locally and receives the confirmation
   assets/               page template
 examples/expense-tracker/   a complete small plan
 tests/                      validator tests

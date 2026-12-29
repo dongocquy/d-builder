@@ -1,4 +1,5 @@
 docs/
 examples/**/plan.html
 __pycache__/
+approval.txt
 .DS_Store

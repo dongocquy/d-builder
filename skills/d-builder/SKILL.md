@@ -109,17 +109,20 @@ The user chooses which parts to build and with what, through `stack`. Always lis
 
 ## 4. Preview the interface
 
-This is what users judge best: a feature list is hard to picture, a screen is obviously right or wrong. A product with an interface must have `ui` in `plan.json`. Read `references/ui-guide.md` first: top, bottom, left and right regions per device (`layout`), which pages exist (`inventory`), the layout of every screen (`zones`) and motion suited to the industry (`motion`).
+This is what users judge best, and a tidy but generic screen reads to them as bad work. A product with an interface must have `ui` in `plan.json`. Read `references/ui-guide.md` first and work in this order:
 
-- **Every screen** the user passes through, plus empty, error and warning states. Every in-scope feature is visible somewhere.
-- **Clickable:** buttons use `data-go="<screen id>"`, or `data-toast="result message"` when the screen does not change. Every button has one of the two. `.chip` and `.seg` toggle by themselves.
-- **Realistic data** in the user's language, with numbers that agree across screens.
-- **2-3 clearly different styles**, recommended first: same HTML, different CSS, so name classes by role.
-- **Brand:** three names with slogans and a few accent colours. Use `{{name}}` and `{{slogan}}` in screens, `--acc` and `--on` in CSS. Say that names you invent are not trademark-checked.
+1. **Direction** (`ui.design`): the user's moment, one signature element from their world, palette, typeface, and the default you are refusing. Load a design skill if one is available.
+2. **Three directions** for the main screen that differ in idea and markup, not only colour (`styles[].screens`), each with what it gains and gives up.
+3. **Every screen** the user passes through, plus empty, error and warning states, with `layout`, `inventory`, `zones` and `motion`. Every in-scope feature is visible somewhere. Use icons, hierarchy, and a real desktop composition.
+4. **Look, criticise, redo:** screenshot each direction on each device and run the checklist at the end of the guide. Do not show the first render unexamined.
 
-An existing design system wins; styles are then variations within it. Use any design skill available. With no interface (API, CLI, job), set `"no_ui": true`.
+Screens are clickable: buttons use `data-go="<screen id>"`, or `data-toast="result message"` when the screen does not change. `.chip` and `.seg` toggle by themselves. Data is realistic, in the user's language, with numbers that agree across screens.
 
-During the build, approved screens are the reference: interface tasks include a screenshot comparison.
+**Brand:** three names with slogans and a few accent colours. Use `{{name}}` and `{{slogan}}` in screens, `--acc` and `--on` in CSS. Say that names you invent are not trademark-checked.
+
+An existing design system wins; directions are then variations of layout and hierarchy within it. With no interface (API, CLI, job), set `"no_ui": true`.
+
+During the build the approved preview is the minimum: interface tasks include a screenshot comparison.
 
 ## 5. Check the draft against the outside world
 
@@ -133,8 +136,13 @@ Record each finding in `research` as `fix` (correct the draft now), `suggest` (b
 
 1. Write `docs/d-builder/plan.json` following `references/plan-format.md`.
 2. Run `python3 <skill dir>/scripts/build.py docs/d-builder/plan.json`. It validates `plan.json` and `erd.json` and writes `plan.html` beside them. Fix and rerun until it passes.
-3. Open the page and look at it yourself.
-4. Reply briefly: a few lines of summary, the file path, and how to approve (choose, press "Copy decisions", paste into the chat). Then **stop and wait**.
+3. Look at the page yourself (open the file, or screenshot it).
+4. Start `python3 <skill dir>/scripts/review.py docs/d-builder/plan.json` **as a background command**. It serves the page on 127.0.0.1, opens the browser and exits when the user presses "Confirm and send", which wakes you with the approval block (also saved to `approval.txt`).
+5. Reply briefly: a few lines of summary and the address it printed. Then **stop and wait**; do not poll.
+
+Where you cannot run background commands, or the user is on another machine, open `plan.html` instead and ask them to press "Copy decisions" and paste.
+
+The confirmation is the user's act. Never submit to the review server yourself and never write `approval.txt`; to test the page, use a copy of the plan in a temporary directory.
 
 A decision belongs on the page when choosing differently would make a different product or cause costly rework. Recommended option first.
 
@@ -142,7 +150,7 @@ Spending money, deleting or overwriting existing data, deploying to production a
 
 ## 7. After approval
 
-The pasted block starts with `D-BUILDER APPROVE`. The page only updates the preview when choices change; it does not rewrite architecture or tasks. If a choice differs enough to change architecture, data or scope, revise the plan, raise `version` and show it once more before coding. Otherwise apply choices and notes, set `approved: true` and rebuild. If the block's `version` differs from the file's, the user approved an old page: say so.
+The approval block starts with `D-BUILDER APPROVE`, whether it arrives from the review server or pasted into the chat. The page only updates the preview when choices change; it does not rewrite architecture or tasks. If a choice differs enough to change architecture, data or scope, revise the plan, raise `version` and show it once more before coding. Otherwise apply choices and notes, set `approved: true` and rebuild. If the block's `version` differs from the file's, the user approved an old page: say so.
 
 Then run straight through:
 

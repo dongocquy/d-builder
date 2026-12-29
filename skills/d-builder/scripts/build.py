@@ -48,6 +48,40 @@ def validate_analysis(plan, errors):
             errors.append(f"{label}: a comparison needs at least 2 options")
 
 
+ICONS = ('home', 'bell', 'user', 'team', 'plus', 'check', 'x', 'search', 'settings', 'chat', 'camera', 'flag', 'lock', 'calendar', 'clock', 'chart', 'map', 'file', 'wallet', 'back', 'alert')
+DESIGN = ("user_moment", "signature", "palette", "type", "rejected_default", "main_screen")
+
+
+def validate_design(ui, ids, errors):
+    """What a machine can check about looks: a stated direction, real alternatives, icons."""
+    design = ui.get("design") or {}
+    missing(errors, "ui.design", design, DESIGN)
+    main = design.get("main_screen")
+    if main and main not in ids:
+        errors.append(f"ui.design.main_screen: unknown screen '{main}'")
+    for i, style in enumerate(ui.get("styles", [])):
+        label = f"ui.styles {style.get('id')}"
+        if not style.get("idea"):
+            errors.append(f"{label}: 'idea' missing")
+        overrides = style.get("screens") or {}
+        for sid in overrides:
+            if sid not in ids:
+                errors.append(f"{label}: unknown screen '{sid}'")
+        if i and main not in overrides:
+            errors.append(f"{label}: needs its own markup for '{main}' (recolouring is not a direction)")
+    markup = "".join(s.get("html", "") for s in ui.get("screens", []))
+    if "<svg" not in markup and "{{icon:" not in markup:
+        errors.append("ui.screens: no icons or drawings (use {{icon:name}} or inline SVG)")
+    for name in re.findall(r"\{\{icon:([^}]*)\}\}", json.dumps(ui)):
+        if name not in ICONS:
+            errors.append(f"unknown icon '{name}'")
+    fonts = ui.get("fonts")
+    if fonts and not str(fonts).startswith("https://fonts.googleapis.com/"):
+        errors.append("ui.fonts: must be a https://fonts.googleapis.com/ stylesheet URL")
+    if len(ui.get("layout", [])) > 1 and "@media" not in ui.get("base_css", ""):
+        errors.append("ui.base_css: several devices but no @media layout for the wider one")
+
+
 def validate_ui(plan, options, errors):
     ui = plan.get("ui") or {}
     screens = ui.get("screens", [])
@@ -72,16 +106,19 @@ def validate_ui(plan, options, errors):
         for x in ui.get("inventory", []):
             if "include" not in x or not x.get("why"):
                 errors.append(f"ui.inventory '{x.get('page')}': needs 'include' and 'why'")
+        validate_design(ui, ids, errors)
     rules = [s["if"] for s in screens if s.get("if")]
-    for s in screens:
-        html = s.get("html", "")
+    variants = [(s.get("id"), s.get("html", "")) for s in screens]
+    variants += [(sid, html) for style in ui.get("styles", []) for sid, html in (style.get("screens") or {}).items()]
+    for sid, html in variants:
         rules += re.findall(r'data-if=["\']([^"\']+)', html)
         for target in re.findall(r'data-go=["\']([^"\']+)', html):
             if target not in ids:
-                errors.append(f"screen {s.get('id')}: data-go to unknown screen '{target}'")
+                errors.append(f"screen {sid}: data-go to unknown screen '{target}'")
         for attrs, text in re.findall(r"<button([^>]*)>(.*?)</button>", html, re.S):
             if "data-go" not in attrs and "data-toast" not in attrs:
-                errors.append(f"screen {s.get('id')}: button '{text}' does nothing (add data-go or data-toast)")
+                errors.append(f"screen {sid}: button '{text}' does nothing (add data-go or data-toast)")
+    for s in screens:
         zones = s.get("zones") or {}
         if not zones.get("top") or not zones.get("body"):
             errors.append(f"screen {s.get('id')}: zones.top and zones.body required")

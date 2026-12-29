@@ -35,7 +35,11 @@ The data model is separate, see `erd-format.md`. A complete working example: `ex
                   {"id": "settings", "page": "Settings", "include": true, "why": ""}],
     "motion": [{"where": "", "effect": "", "why": ""}],
     "brand": {"names": [{"name": "", "slogan": ""}], "colors": [{"name": "Teal", "value": "#0b7a5f"}]},
-    "styles": [{"id": "A", "name": "recommended", "why": "", "css": ""}, {"id": "B", "name": "", "why": "", "css": ""}],
+    "design": {"user_moment": "", "signature": "", "palette": "", "type": "", "rejected_default": "", "main_screen": "home"},
+    "fonts": "https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap",
+    "styles": [{"id": "A", "name": "recommended", "idea": "", "why": "good for; gives up", "css": ""},
+               {"id": "B", "name": "", "idea": "", "why": "", "css": "", "screens": {"home": "<main>different markup</main>"}},
+               {"id": "C", "name": "", "idea": "", "why": "", "css": "", "screens": {"home": "<main>different markup</main>"}}],
     "base_css": "layout shared by all styles",
     "screens": [{"id": "home", "name": "", "note": "", "zones": {"top": "", "body": "", "bottom": "", "left": "", "right": "", "actions": "", "states": ""},
       "html": "<button data-go=\"home\">OK</button>"}]
@@ -62,7 +66,7 @@ The data model is separate, see `erd-format.md`. A complete working example: `ex
 
 ## Translating the page
 
-The page's own text is English. For another language set `lang` and map each English string to its translation in `labels`, for example `{"Copy decisions": "...", "Interface": "..."}`. The strings are the arguments of `tr('...')` in `assets/plan-template.html`; missing ones stay in English. The pasted approval block keeps English keys so it is always readable by the agent.
+The page's own text is English. For another language set `lang` and map each English string to its translation in `labels`, for example `{"Copy decisions": "...", "Interface": "..."}`. The strings are the arguments of `tr('...')` in `assets/plan-template.html`; missing ones stay in English. The approval block keeps English keys so it is always readable by the agent.
 
 ## Screens that follow decisions
 
@@ -71,3 +75,7 @@ The page's own text is English. For another language set `lang` and map each Eng
 ## After approval
 
 Set `"chosen": <index>` on each decision, `ui.chosen: {name, slogan, color, style}`, `enabled` and `chosen` (or `other`) on each `stack` entry, and `"allowed": true` on ticked risky actions.
+
+## Icons
+
+Write `{{icon:name}}` in screen HTML; the page draws it (22px, inherits colour, class `ic`). Names: `home`, `bell`, `user`, `team`, `plus`, `check`, `x`, `search`, `settings`, `chat`, `camera`, `flag`, `lock`, `calendar`, `clock`, `chart`, `map`, `file`, `wallet`, `back`, `alert`.
